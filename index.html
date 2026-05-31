@@ -1,0 +1,2185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CLIX Demo Deck</title>
+  <meta name="description" content="CLIX HTML demo deck for Windows and Linux live terminal presentations." />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b0d;
+      --bg-2: #0f1416;
+      --panel: #12191b;
+      --panel-2: #172022;
+      --ink: #f3f0e7;
+      --muted: #aeb8b8;
+      --line: rgba(243, 240, 231, 0.18);
+      --cyan: #2bd4d4;
+      --green: #58d68d;
+      --orange: #ff8a3d;
+      --violet: #9a7cff;
+      --danger: #ff5f66;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: Inter, "Segoe UI", "Microsoft YaHei UI", "Noto Sans SC", Arial, sans-serif;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      letter-spacing: 0;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.42;
+      z-index: 0;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .deck-shell {
+      position: relative;
+      height: 100vh;
+      isolation: isolate;
+      z-index: 1;
+    }
+
+    .topbar {
+      position: fixed;
+      z-index: 20;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 56px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(8, 11, 13, 0.9);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      white-space: nowrap;
+    }
+
+    .brand strong {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 26px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: rgba(255,255,255,0.04);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .pill.accent {
+      border-color: rgba(88, 214, 141, 0.45);
+      color: var(--green);
+      background: rgba(88, 214, 141, 0.08);
+    }
+
+    .pill.wrap {
+      width: fit-content;
+      max-width: 100%;
+      white-space: normal;
+      line-height: 1.45;
+    }
+
+    .host-config {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .host-config label {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .host-config input {
+      width: 210px;
+      max-width: 28vw;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: rgba(255,255,255,0.05);
+      outline: none;
+    }
+
+    .host-config input:focus {
+      border-color: rgba(43, 212, 212, 0.68);
+    }
+
+    .deck {
+      display: flex;
+      height: 100%;
+      transition: transform 420ms cubic-bezier(.2,.8,.2,1);
+      will-change: transform;
+    }
+
+    .slide {
+      position: relative;
+      flex: 0 0 100vw;
+      height: 100vh;
+      padding: 86px 6vw 76px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: rgba(8, 11, 13, 0.55);
+    }
+
+    .slide-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.28;
+      z-index: -2;
+    }
+
+    .slide::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 11, 13, 0.58);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .slide-inner {
+      position: relative;
+      display: grid;
+      gap: 28px;
+      width: min(1400px, 100%);
+      min-height: calc(100vh - 162px);
+      margin: 0 auto;
+      align-content: center;
+    }
+
+    .slide-inner > *,
+    .grid-2 > *,
+    .grid-3 > *,
+    .grid-4 > *,
+    .hero-copy,
+    .slide-title,
+    .panel,
+    .mock-form {
+      min-width: 0;
+    }
+
+    .slide-title {
+      display: grid;
+      gap: 12px;
+      max-width: 980px;
+    }
+
+    .kicker {
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    h1 {
+      font-size: clamp(60px, 11vh, 116px);
+      line-height: 0.92;
+      font-weight: 800;
+    }
+
+    h2 {
+      font-size: clamp(36px, 6vh, 68px);
+      line-height: 1.03;
+      font-weight: 760;
+    }
+
+    h3 {
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 760;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: clamp(20px, 3vh, 30px);
+      line-height: 1.45;
+      max-width: 920px;
+    }
+
+    .lead {
+      color: #dce3de;
+      font-size: clamp(18px, 2.7vh, 24px);
+      line-height: 1.62;
+      max-width: 980px;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .workflow-img {
+  display: block;
+  margin: 0 auto;
+  max-width: 90%;
+  max-height: 75vh;
+  object-fit: contain;
+}
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(18, 25, 27, 0.82);
+      padding: 22px;
+    }
+
+    .panel.green {
+      border-color: rgba(88, 214, 141, 0.48);
+      background: rgba(88, 214, 141, 0.08);
+    }
+
+    .panel.cyan {
+      border-color: rgba(43, 212, 212, 0.48);
+      background: rgba(43, 212, 212, 0.08);
+    }
+
+    .panel.orange {
+      border-color: rgba(255, 138, 61, 0.48);
+      background: rgba(255, 138, 61, 0.08);
+    }
+
+    .panel.violet {
+      border-color: rgba(154, 124, 255, 0.48);
+      background: rgba(154, 124, 255, 0.08);
+    }
+
+    .panel h3 {
+      margin-bottom: 14px;
+    }
+
+    .panel p {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .hero-layout {
+      grid-template-columns: minmax(0, 0.95fr) minmax(420px, 0.85fr);
+      align-items: center;
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero-copy .subtitle {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: rgba(255,255,255,0.06);
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      border-color: rgba(43, 212, 212, 0.72);
+      background: rgba(43, 212, 212, 0.12);
+      outline: none;
+    }
+
+    .btn.primary {
+      border-color: rgba(88, 214, 141, 0.72);
+      background: rgba(88, 214, 141, 0.16);
+    }
+
+    .btn.danger {
+      border-color: rgba(255, 95, 102, 0.58);
+      background: rgba(255, 95, 102, 0.1);
+    }
+
+    .btn i {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+    }
+
+    pre,
+    code {
+      font-family: var(--mono);
+    }
+
+    pre {
+      margin: 0;
+      max-width: 100%;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(3, 6, 7, 0.78);
+      color: #e9fff2;
+      padding: 18px;
+      line-height: 1.52;
+      font-size: 15px;
+      tab-size: 2;
+    }
+
+    code {
+      color: #cffff0;
+      font-size: 0.95em;
+    }
+
+    .mock-form {
+      display: grid;
+      gap: 14px;
+      min-height: 420px;
+      border: 1px solid rgba(43, 212, 212, 0.42);
+      border-radius: var(--radius);
+      background: rgba(13, 18, 20, 0.86);
+      padding: 22px;
+    }
+
+    .mock-line {
+      display: grid;
+      grid-template-columns: 26px 1fr 116px;
+      gap: 12px;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.04);
+      font-family: var(--mono);
+    }
+
+    .box {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border: 1px solid rgba(243, 240, 231, 0.42);
+      border-radius: 3px;
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .select-pill {
+      justify-self: end;
+      padding: 5px 9px;
+      border: 1px solid rgba(43, 212, 212, 0.42);
+      border-radius: var(--radius);
+      color: var(--cyan);
+    }
+
+    .preview {
+      border-color: rgba(88, 214, 141, 0.5);
+      color: var(--green);
+      background: rgba(88, 214, 141, 0.08);
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .list li {
+      position: relative;
+      padding-left: 18px;
+      color: #dce3de;
+      line-height: 1.55;
+    }
+
+    .list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.72em;
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--line);
+      background: rgba(18, 25, 27, 0.78);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      color: var(--green);
+      background: rgba(88, 214, 141, 0.08);
+      font-weight: 760;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td:last-child,
+    th:last-child {
+      border-right: 0;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .flow-step {
+      min-height: 118px;
+      display: grid;
+      align-content: center;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid rgba(43, 212, 212, 0.38);
+      border-radius: var(--radius);
+      background: rgba(43, 212, 212, 0.07);
+    }
+
+    .flow-step span {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .flow-step strong {
+      font-size: 18px;
+    }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .arch-col {
+      min-height: 360px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      background: rgba(18, 25, 27, 0.76);
+    }
+
+    .arch-col h3 {
+      color: var(--cyan);
+      margin-bottom: 16px;
+    }
+
+    .tree {
+      white-space: pre;
+      min-height: 420px;
+      font-size: 14px;
+    }
+
+    .big-number-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat {
+      min-height: 150px;
+      display: grid;
+      align-content: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .stat strong {
+      color: var(--green);
+      font-size: clamp(30px, 5vh, 58px);
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .stat span {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .roadmap .panel {
+      min-height: 360px;
+    }
+
+    .wide-block {
+      display: grid;
+      gap: 14px;
+    }
+
+    .terminal-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.8fr) minmax(520px, 1.2fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    #terminal-frame-container {
+      border: 1px solid rgba(43, 212, 212, 0.45);
+      border-radius: var(--radius);
+      background: rgba(3, 6, 7, 0.82);
+      min-height: 520px;
+      overflow: hidden;
+    }
+
+    #terminal-frame-container[hidden] {
+      display: none;
+    }
+
+    .terminal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    #terminal-frame {
+      display: block;
+      width: 100%;
+      height: 560px;
+      border: 0;
+      background: #020303;
+    }
+
+    .terminal-placeholder {
+      display: grid;
+      place-items: center;
+      min-height: 520px;
+      padding: 26px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.55;
+      border: 1px dashed rgba(243, 240, 231, 0.28);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .nav {
+      position: fixed;
+      z-index: 21;
+      left: 20px;
+      right: 20px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .nav > * {
+      pointer-events: auto;
+    }
+
+    .nav-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(8, 11, 13, 0.88);
+      padding: 6px;
+      backdrop-filter: blur(12px);
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 34px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover,
+    .icon-btn:focus-visible {
+      border-color: rgba(43, 212, 212, 0.58);
+      outline: none;
+    }
+
+    .progress-wrap {
+      flex: 1 1 auto;
+      height: 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(8, 11, 13, 0.76);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+
+    .progress {
+      width: 0;
+      height: 100%;
+      background: var(--green);
+      transition: width 260ms ease;
+    }
+
+    .page-indicator {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 40;
+      left: 50%;
+      bottom: 70px;
+      transform: translateX(-50%);
+      min-width: 220px;
+      max-width: min(520px, 88vw);
+      padding: 12px 14px;
+      border: 1px solid rgba(88, 214, 141, 0.5);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: rgba(15, 20, 22, 0.96);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -6px);
+    }
+
+    .closing {
+      display: grid;
+      gap: 24px;
+      text-align: left;
+    }
+
+    .closing h1 {
+      color: var(--green);
+    }
+
+    .mobile-only {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .host-config {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .host-config input {
+        max-width: none;
+        flex: 1 1 180px;
+      }
+
+      .slide {
+        padding: 126px 22px 82px;
+      }
+
+      .slide-inner {
+        min-height: calc(100vh - 208px);
+        align-content: start;
+      }
+
+      .grid-2,
+      .grid-3,
+      .grid-4,
+      .hero-layout,
+      .terminal-grid,
+      .architecture,
+      .roadmap,
+      .big-number-row {
+        grid-template-columns: 1fr;
+      }
+
+      .flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      table {
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        padding: 10px;
+      }
+    }
+
+    .clix-image-browser {
+  max-width: none;
+  width: 100%;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* 预览整体撑到浏览器左右边缘 */
+.clix-gallery-preview {
+  width: 100vw;
+  max-width: none;
+  margin: 20px 0 18px;
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
+/* 大图容器：几乎占满页面可用高度 */
+.clix-gallery-image-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+
+  width: 100vw;
+  height: min(72dvh, 760px);
+  min-height: 520px;
+
+  padding: 0;
+  border-radius: 0;
+  background: #020617;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 图片尽可能大，但不裁切 */
+.clix-gallery-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+
+  object-fit: contain;
+  border-radius: 0;
+}
+
+.clix-gallery-fallback {
+  display: none;
+  position: absolute;
+  inset: 18px;
+  place-items: center;
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+}
+
+.clix-gallery-image.is-broken {
+  display: none;
+}
+
+.clix-gallery-fallback.is-visible {
+  display: grid;
+}
+
+.clix-gallery-caption {
+  width: min(960px, calc(100vw - 48px));
+  margin: 14px auto 0;
+  color: #e5e7eb;
+}
+
+.clix-gallery-caption h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.clix-gallery-caption p {
+  margin: 0;
+  color: #94a3b8;
+  line-height: 1.6;
+}
+
+.clix-gallery-thumbs {
+  width: min(960px, calc(100vw - 48px));
+  max-width: none;
+  margin: 0 auto;
+}
+
+.clix-gallery-thumb {
+  appearance: none;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  padding: 10px;
+  background: rgba(248, 250, 252, 0.95);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.clix-gallery-thumb:hover {
+  transform: translateY(-2px);
+}
+
+.clix-gallery-thumb.is-active,
+.clix-gallery-thumb[aria-selected="true"] {
+  border-color: #3b82f6;
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.22);
+}
+
+.clix-gallery-thumb img {
+  display: block;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #e5e7eb;
+}
+
+.clix-gallery-thumb span {
+  display: block;
+  margin-top: 8px;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .clix-gallery-thumbs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clix-gallery-image-frame {
+    min-height: 260px;
+  }
+}
+
+    @media (max-width: 620px) {
+      .topbar {
+        padding: 8px 10px;
+      }
+
+      .brand {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      #terminal-pill {
+        display: none;
+      }
+
+      .host-config {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: calc(100vw - 20px) !important;
+        max-width: calc(100vw - 20px) !important;
+        min-width: 0;
+      }
+
+      .host-config label {
+        display: none;
+      }
+
+      .host-config input {
+        grid-column: 1;
+        width: 100%;
+        min-width: 0;
+      }
+
+      #apply-host {
+        grid-column: 2;
+      }
+
+      #apply-host,
+      #clear-host {
+        display: none;
+      }
+
+      .nav .nav-controls:last-child {
+        display: none;
+      }
+
+      .slide {
+        padding-top: 124px;
+      }
+
+      .mobile-only {
+        display: block;
+      }
+
+      h1 {
+        font-size: 54px;
+      }
+
+      h2 {
+        font-size: 30px;
+        line-height: 1.18;
+      }
+
+      h2,
+      .subtitle,
+      .lead,
+      .note {
+        word-break: break-all;
+      }
+
+      .button-row .btn {
+        width: 100%;
+        white-space: normal;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .nav {
+        left: 10px;
+        right: 10px;
+      }
+
+      .progress-wrap {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .deck,
+      .progress,
+      .toast {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong>CLIX</strong>
+
+      </div>
+
+    </header>
+
+    <main class="deck" id="deck" aria-live="polite">
+      <section class="slide" aria-label="Page 0 CLIX Hero">
+        <img class="slide-bg" src="./assets/images/hero-cli-to-gui.jpg" alt="" />
+        <div class="slide-inner grid-2 hero-layout">
+          <div class="hero-copy">
+                       <span class="kicker">Page 0 / Hero</span>
+            <h1>CLIX</h1>
+            <p class="subtitle">面向命令行工具的<br class="mobile-only" />GUI/TUI 抽象层</p>
+            <p class="lead">让复杂 CLI 工具自动拥有可视化交互界面。</p>
+            <p class="note">CLIX 将 CLI 帮助文档解析成结构化参数约束，再生成 TUI、GUI、补全、状态文件和未来的 Agent Tool Interface。</p>
+            <p class="note">作者：CLI-NIX Team（黄坤龙 赵岩）</p>
+
+            <div class="button-row">
+              <a class="btn primary" data-link="repo" target="_blank" rel="noreferrer"><i data-lucide="external-link"></i>Open Repository</a>
+              <a class="btn" data-link="windowsZip" target="_blank" rel="noreferrer"><i data-lucide="package-down"></i>Download Windows Package</a>
+              <a class="btn" data-link="linuxTar" target="_blank" rel="noreferrer"><i data-lucide="package-down"></i>Download Linux Package</a>
+              <button class="btn js-open-terminal" type="button"><i data-lucide="terminal"></i>Open Live Terminal</button>
+            </div>
+          </div>
+          <div class="mock-form" aria-label="CLI to GUI mock interface">
+            <pre>clix convert -i samples/ls_help.txt -o ls.json -p auto</pre>
+            <div class="mock-line"><span class="box"></span><span>--a</span><span class="select-pill">bool</span></div>
+            <div class="mock-line"><span class="box">x</span><span>--L</span><span class="select-pill">bool</span></div>
+            <div class="mock-line"><span class="box">x</span><span>--i</span><span class="select-pill">auto</span></div>
+            <div class="mock-line preview"><span>&gt;</span><span>Preview</span><span>tree -L -i</span></div>
+            <pre>tree -L 3 -i '*.cpp' --dirsfirst -C -F /</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 
+      <section class="slide" aria-label="Page 1 Problem">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 1 / Problem</span>
+            <h2>命令行工具很强，但门槛很高</h2>
+            <p class="lead">CLI 工具通常功能强大、可组合、可脚本化，但它们对普通用户并不友好。</p>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <h3>用户经常需要面对</h3>
+              <ul class="list">
+                <li>大量参数</li>
+                <li>长篇 help/manual 文档</li>
+                <li>不同工具之间不一致的参数风格</li>
+                <li>容易写错的命令组合</li>
+                <li>不敢执行的危险操作</li>
+              </ul>
+            </div>
+            <div class="panel green">
+              <h3>CLIX 的目标</h3>
+              <p class="lead">不是让命令行消失，而是让命令行工具拥有更友好的交互入口。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      -->
+
+<section class="slide" aria-label="Page 1 Problem">
+  <div
+    class="slide-inner"
+    style="
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 800px;
+      gap: 28px;
+      align-items: center;
+    "
+  >
+    <div style="min-width: 0;">
+      <div class="slide-title">
+        <span class="kicker">Page 1 / Problem</span>
+        <h2>命令行工具很强，但门槛很高</h2>
+        <p class="lead">CLI 工具通常功能强大、可组合、可脚本化，但它们对普通用户并不友好。</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>用户经常需要面对</h3>
+          <ul class="list">
+            <li>大量参数</li>
+            <li>长篇 help/manual 文档</li>
+            <li>不同工具之间不一致的参数风格</li>
+            <li>容易写错的命令组合</li>
+            <li>不敢执行的危险操作</li>
+          </ul>
+        </div>
+
+        <div class="panel green">
+          <h3>CLIX 的目标</h3>
+          <p class="lead">不是让命令行消失，而是让命令行工具拥有更友好的交互入口。</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: center; align-items: center;">
+      <img
+        src="assets/images/comic-intro.jpg"
+        alt="CLIX comic intro"
+        style="
+          width: 100%;
+          max-width: 800px;
+          height: auto;
+          display: block;
+          border-radius: 18px;
+        "
+      />
+    </div>
+  </div>
+</section>
+
+
+      <section class="slide" aria-label="Page 2 What CLIX Is Not">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 2 / Clarify</span>
+            <h2>CLIX 不是什么？</h2>
+          </div>
+          <table>
+            <thead>
+              <tr><th>误解</th><th>CLIX 不是</th><th>CLIX 实际上是</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>GUI 套壳</td><td>不是给某个命令手写一个窗口</td><td>面向 CLI 文档的通用 GUI/TUI 生成框架</td></tr>
+              <tr><td>pandoc</td><td>不是转换文本格式</td><td>解析命令语义，生成参数约束和交互界面</td></tr>
+              <tr><td>单命令封装器</td><td>不是只适配 ls/cat</td><td>支持多种输入格式和 parser 插件</td></tr>
+              <tr><td>普通表单生成器</td><td>不是简单把字段摆出来</td><td>支持类型、约束、默认值、状态保存和命令插值</td></tr>
+              <tr><td>AI 概念项目</td><td>当前不是靠 LLM 硬猜参数</td><td>先用规则 parser 打通稳定闭环，未来预留 AI/MCP 接口</td></tr>
+            </tbody>
+          </table>
+          <p class="lead">核心不是“做一个界面”，而是把 CLI 工具的参数语义抽象出来，再根据不同场景渲染成交互界面或工具接口。</p>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 3 Solution">
+        <img class="slide-bg" src="./assets/images/architecture-flow-bg.jpg" alt="" />
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 3 / Solution</span>
+            <h2>从命令行文档到可交互界面</h2>
+            <p class="lead">CLIX 将命令行工具的帮助文档解析为统一 DSL Schema。</p>
+          </div>
+          <div class="flow">
+            <div class="flow-step"><span>Input</span><strong>--help / man / MAML</strong></div>
+            <div class="flow-step"><span>Parse</span><strong>Parser</strong></div>
+            <div class="flow-step"><span>Model</span><strong>DSL Schema</strong></div>
+            <div class="flow-step"><span>State</span><strong>Render Config</strong></div>
+            <div class="flow-step"><span>Output</span><strong>TUI / GUI / Agent</strong></div>
+            <div class="flow-step"><span>Action</span><strong>Preview / Run / Save</strong></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <h3>可渲染形态</h3>
+              <ul class="list">
+                <li>TUI Guide 模式</li>
+                <li>GUI Form 模式</li>
+                <li>Bash Completion</li>
+                <li>MAML XML</li>
+                <li>未来的 MCP / Agent Tool Schema</li>
+              </ul>
+            </div>
+            <div class="panel green">
+              <h3>一句话</h3>
+              <p class="lead">一份命令约束，多种交互入口。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 4 Capabilities">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 4 / Capability Stack</span>
+            <h2>CLIX 支持的四层能力</h2>
+          </div>
+          <div class="grid-4">
+            <div class="panel cyan"><h3>Parser</h3><pre>GnuHelpParser
+ManualParser
+MamlParser
+GuiEditorParser
+Auto Detect</pre></div>
+            <div class="panel green"><h3>Renderer</h3><pre>TUI Guide
+GUI Form
+Bash Completion
+MAML Render
+未来 Agent Tool Schema</pre></div>
+            <div class="panel orange"><h3>输入 / 输出</h3><pre>help txt
+manual txt
+MAML XML
+DSL JSON
+Render Config
+State File</pre></div>
+            <div class="panel violet"><h3>状态保持</h3><pre>Save
+Load
+Reset
+Default Values
+Ctrl+S / Ctrl+R</pre></div>
+          </div>
+          <p class="lead">CLIX 不是单向转换工具，而是围绕 CLI 交互建立了一条从解析、建模、渲染到状态管理的完整链路。</p>
+        </div>
+      </section>
+
+
+
+
+
+      <section class="slide" aria-label="Page 5 Core Commands">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 5 / Workflow</span>
+            <h2>三个子命令覆盖完整工作流</h2>
+          </div>
+          <table>
+            <thead>
+              <tr><th>命令</th><th>作用</th><th>示例</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>convert</code></td><td>文本 / XML → DSL JSON</td><td><code>clix convert -i ls_help.txt -o ls.json -p auto</code></td></tr>
+              <tr><td><code>render</code></td><td>选择渲染引擎</td><td><code>clix render -r gui -i ls.json</code></td></tr>
+              <tr><td><code>list</code></td><td>列出可用 parser</td><td><code>clix list</code></td></tr>
+            </tbody>
+          </table>
+          <div class="panel green">
+            <p class="lead">先解析，再交互，再生成命令。这不是只能看的 demo，而是一套可以实际运行的 CLI 工作流。</p>
+          </div>
+        </div>
+      </section>
+
+      
+
+      <section class="slide" aria-label="Page 6 Architecture Isolation">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 6 / Architecture</span>
+            <h2>架构隔离：Windows GUI 不是项目本体</h2>
+            <p class="lead">CLIX 的核心能力被拆分为平台无关层和平台相关层。</p>
+          </div>
+          <div class="architecture">
+            <div class="arch-col"><h3>Parser Core</h3><ul class="list"><li>GnuHelpParser</li><li>ManualParser</li><li>MamlParser</li><li>Parser Registry</li></ul></div>
+            <div class="arch-col"><h3>DSL / Schema</h3><ul class="list"><li>Command</li><li>Option</li><li>Constraints</li><li>Defaults</li></ul></div>
+            <div class="arch-col"><h3>Runtime Core</h3><ul class="list"><li>Loader</li><li>Interpolation</li><li>State</li><li>Command Preview</li></ul></div>
+            <div class="arch-col"><h3>Platform Layer</h3><ul class="list"><li>TUI</li><li>Win32 GUI</li><li>Headless Linux</li><li>Future Web / Agent</li></ul></div>
+          </div>
+          <div class="panel green">
+            <p class="lead">Linux headless 构建已经验证：Parser、DSL 和核心运行时不依赖 Win32 GUI，GUI 是 renderer，而不是整个项目。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 7 Project Structure">
+        <img class="slide-bg" src="./assets/images/project-structure-modular.jpg" alt="" />
+        <div class="slide-inner grid-2">
+          <div>
+            <div class="slide-title">
+              <span class="kicker">Page 7 / Engineering</span>
+              <h2>工程化项目结构</h2>
+              <p class="lead">CLIX 按照文档规范、核心库、插件系统、渲染器、测试集和构建系统组织。</p>
+            </div>
+          </div>
+          <pre class="tree">clix/
+├── docs/              # 架构、DSL、Render、Interpolation 文档
+├── main/              # convert / tui / gui / edit / list 主程序
+│   ├── parser/        # Parser 插件系统
+│   └── lib/           # Schema / Render / Runner / Clipboard
+├── libs/              # JSON / XML / CLI / Log / TUI / GUI 自研库
+├── parser_tests/      # Parser 集成测试
+├── renders/           # Bash Completion / MAML Render
+├── reference/         # MAML Schema 与外部参考
+├── flake.nix          # Nix devShell
+└── CMakeLists.txt     # CMake 构建系统</pre>
+          <div class="grid-3" style="grid-column:1/-1">
+            <div class="panel"><h3>docs/</h3><p>说明项目有设计，而不是边写边糊。</p></div>
+            <div class="panel"><h3>libs/</h3><p>底层能力被拆成可复用模块。</p></div>
+            <div class="panel"><h3>parser_tests/</h3><p>解析能力有回归测试。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- <section class="slide" aria-label="Page 8 Build Experience">
+        <img class="slide-bg" src="./assets/images/engineering-pipeline.jpg" alt="" />
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 8 / Build Loop</span>
+            <h2>Nix + CMake + Docker：从开发到演示的闭环</h2>
+          </div>
+          <div class="grid-3">
+            <div class="panel cyan"><h3>Nix devShell</h3><ul class="list"><li>统一工具链</li><li>统一依赖</li><li>统一开发体验</li><li>减少“我这里能跑”的问题</li></ul></div>
+            <div class="panel green"><h3>CMake</h3><ul class="list"><li>组织 main / libs / renders / tests</li><li>支持多 target 构建</li><li>支持 Linux headless 与 Windows GUI 分离</li></ul></div>
+          </div>
+          <p class="lead">Nix 负责开发环境，CMake 负责构建组织</p>
+        </div>
+      </section> -->
+<script>
+  function initClixImageBrowsers() {
+    const galleries = document.querySelectorAll(".clix-image-browser");
+
+    galleries.forEach((gallery) => {
+      const preview = gallery.querySelector("[data-gallery-preview]");
+      const fallback = gallery.querySelector("[data-gallery-fallback]");
+      const title = gallery.querySelector("[data-gallery-title]");
+      const desc = gallery.querySelector("[data-gallery-desc]");
+      const thumbs = gallery.querySelectorAll(".clix-gallery-thumb");
+
+      if (!preview || !thumbs.length) return;
+
+      function showFallback() {
+        preview.classList.add("is-broken");
+        if (fallback) fallback.classList.add("is-visible");
+      }
+
+      function hideFallback() {
+        preview.classList.remove("is-broken");
+        if (fallback) fallback.classList.remove("is-visible");
+      }
+
+      function selectThumb(thumb) {
+        const src = thumb.dataset.gallerySrc;
+        const nextTitle = thumb.dataset.galleryTitle || "";
+        const nextDesc = thumb.dataset.galleryDesc || "";
+
+        if (!src) return;
+
+        hideFallback();
+
+        preview.src = src;
+        preview.alt = nextTitle || "Workflow preview image";
+
+        if (title) title.textContent = nextTitle;
+        if (desc) desc.textContent = nextDesc;
+
+        thumbs.forEach((item) => {
+          item.classList.remove("is-active");
+          item.setAttribute("aria-selected", "false");
+        });
+
+        thumb.classList.add("is-active");
+        thumb.setAttribute("aria-selected", "true");
+      }
+
+      preview.addEventListener("load", hideFallback);
+      preview.addEventListener("error", showFallback);
+
+      thumbs.forEach((thumb) => {
+        thumb.addEventListener("click", () => {
+          selectThumb(thumb);
+        });
+      });
+
+      const activeThumb =
+        gallery.querySelector('.clix-gallery-thumb[aria-selected="true"]') ||
+        thumbs[0];
+
+      selectThumb(activeThumb);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", initClixImageBrowsers);
+</script>
+
+
+<section class="slide" aria-label="Page 8-1 Workflow Image Browser">
+  <div class="slide-title">
+            <span class="kicker">Page 8-1 / Nix & Cmake Workflow</span>
+          </div>
+  <img class="workflow-img" src="./assets/images/nix.jpg" alt="" />
+ 
+</section>
+
+<section class="slide" aria-label="Page 8-2 Workflow Image Browser">
+  <div class="slide-title">
+            <span class="kicker">Page 8-2 / Agent Workflow</span>
+          </div>
+  <img class="workflow-img" src="./assets/images/cmake.jpg" alt="" />
+ 
+</section>
+
+<section class="slide" aria-label="Page 8-3 Workflow Image Browser">
+  <div class="slide-title">
+            <span class="kicker">Page 8-3 / Git Workflow</span>
+          </div>
+  <img class="workflow-img" src="./assets/images/git.jpg" alt="" />
+ 
+</section>
+
+
+
+
+      <section class="slide" aria-label="Page 9 Cross Platform Packages">
+        <img class="slide-bg" src="./assets/images/cross-platform-packaging.jpg" alt="" />
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 9 / Release</span>
+            <h2>Windows + Linux 双平台打包</h2>
+          </div>
+          <div class="grid-2">
+            <div class="panel cyan">
+              <h3>Windows Package</h3>
+              <pre>clix-windows-x86_64.zip
+- clix.exe
+- samples/
+- GUI Form
+- GUI Editor
+- PowerShell / Windows Terminal 演示</pre>
+            </div>
+            <div class="panel green">
+              <h3>Linux Package</h3>
+              <pre>clix-linux-x86_64.tar.gz
+- clix
+- samples/
+- Headless mode
+- TUI / convert / list
+</pre>
+            </div>
+          </div>
+          <p class="lead">Windows 版本展示原生 GUI 和编辑器能力；Linux 版本展示 headless、TUI、parser、Docker sandbox 和 Web terminal 能力。</p>
+          <div class="button-row">
+            <a class="btn" data-link="windowsZip" target="_blank" rel="noreferrer"><i data-lucide="package-down"></i>Download Windows Package</a>
+            <a class="btn" data-link="linuxTar" target="_blank" rel="noreferrer"><i data-lucide="package-down"></i>Download Linux Package</a>
+            <a class="btn primary" data-link="release" target="_blank" rel="noreferrer"><i data-lucide="external-link"></i>Open GitHub Releases</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- <section class="slide" aria-label="Page 10 Install Demo">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 10 / Install</span>
+            <h2>当场安装，当场运行</h2>
+          </div>
+          <div class="grid-2">
+            <div class="panel green">
+              <h3>Linux Bash</h3>
+              <pre>curl -LO https://github.com/Lucky945H/clix/releases/download/demo/clix-0.1.0-linux-headless-x64.tar.gz
+tar -xzf clix-0.1.0-linux-headless-x64.tar.gz
+cd clix-0.1.0-linux-headless-x64
+
+./clix list
+./clix convert -i samples/ls_help.txt -o ls.json -p auto
+./clix tui -i ls.json</pre>
+            </div>
+            <div class="panel cyan">
+              <h3>Windows PowerShell</h3>
+              <pre>Invoke-WebRequest https://github.com/Lucky945H/clix/releases/download/demo/clix-0.1.0-windows-x64.zip -OutFile clix.zip
+Expand-Archive .\clix.zip -DestinationPath .\clix
+cd .\clix
+
+.\clix.exe list
+.\clix.exe convert -i .\samples\ls_help.txt -o .\ls.json -p auto
+.\clix.exe gui -i .\ls.json</pre>
+            </div>
+          </div>
+          <p class="lead">同一套核心工作流可以在 Linux 和 Windows 中运行；Windows 展示原生 GUI，Linux 适合沙箱、服务器和 headless 环境。</p>
+        </div>
+      </section> -->
+
+
+<!-- 
+      <section class="slide" aria-label="Page 12 Windows Flow">
+        <div class="slide-inner grid-2">
+          <div class="slide-title">
+            <span class="kicker">Page 12 / Windows Demo</span>
+            <h2>Windows PowerShell + 原生 GUI 演示</h2>
+            <p class="lead">Windows GUI 是 CLIX 的一个 renderer，它展示结构化参数约束如何变成普通用户可操作的图形界面。</p>
+          </div>
+          <div class="panel cyan">
+            <h3>演示步骤</h3>
+            <pre>.\clix.exe list
+
+.\clix.exe convert -i .\samples\ls_help.txt -o .\ls.json -p auto
+
+.\clix.exe gui -i .\ls.json
+
+.\clix.exe edit -o .\custom.json</pre>
+          </div>
+          <div class="panel" style="grid-column:1/-1">
+            <h3>讲解重点</h3>
+            <div class="grid-3">
+              <ul class="list"><li>list 展示 parser registry</li><li>convert 展示从 help 到 DSL JSON</li></ul>
+              <ul class="list"><li>gui 展示 Win32 原生 GUI Form</li><li>edit 展示 GUI DSL 编辑器</li></ul>
+              <ul class="list"><li>Save / Load / Reset 展示状态保持</li><li>Copy / Run 展示命令预览与执行链路</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 13 Linux Flow">
+        <div class="slide-inner grid-2">
+          <div class="slide-title">
+            <span class="kicker">Page 13 / Linux Demo</span>
+            <h2>Linux Headless + Docker Sandbox 演示</h2>
+            <p class="lead">Headless Linux 版证明 CLIX 的核心能力没有绑定在 Windows GUI 上，而是一个可复用的 CLI 抽象层。</p>
+          </div>
+          <div class="panel green">
+            <h3>演示步骤</h3>
+            <pre>clix list
+
+clix convert -i samples/ls_help.txt -o ls.json -p auto
+
+cat ls.json
+
+clix tui -i ls.json</pre>
+          </div>
+          <div class="wide-block" style="grid-column:1/-1">
+            <h3>讲解重点</h3>
+            <div class="grid-4">
+              <div class="panel"><p>Linux 版不依赖 Win32 GUI。</p></div>
+              <div class="panel"><p>parser / loader / schema / TUI 可以独立运行。</p></div>
+              <div class="panel"><p>Docker sandbox 中可以安全开放给评委试用。</p></div>
+              <div class="panel"><p>runner 可关闭或 stub，避免危险命令执行。</p></div>
+            </div>
+          </div>
+        </div>
+      </section> -->
+<!-- 
+      <section class="slide" aria-label="Page 14 Headless Refactor">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 14 / Real Validation</span>
+            <h2>Headless Linux 版：一次真实的架构验证</h2>
+          </div>
+          <div class="grid-4">
+            <div class="panel cyan"><h3>改造目标</h3><p>在不重写核心逻辑的前提下，生成 Linux headless 版本，用于网页沙箱、CLI 演示和未来 Agent 调用。</p></div>
+            <div class="panel orange"><h3>平台耦合点</h3><ul class="list"><li>main/gui.cpp</li><li>clix_gui target</li><li>GUI editor parser</li><li>command runner</li><li>gui/edit 子命令</li></ul></div>
+            <div class="panel green"><h3>最小改造</h3><ul class="list"><li>新增 CLIX_HEADLESS</li><li>新增 CLIX_BUILD_GUI</li><li>新增 CLIX_ENABLE_RUNNER</li><li>Linux 默认关闭 GUI 和真实 runner</li></ul></div>
+            <div class="panel violet"><h3>验证结果</h3><ul class="list"><li>Docker 中 GCC + Ninja 构建通过</li><li>GUI target 未进入 Linux build</li><li>clix list 运行通过</li><li>smoke 脚本运行通过</li></ul></div>
+          </div>
+          <p class="lead">这次改造证明 CLIX 的架构不是写完后画出来的，而是在真实跨平台改造中经受住了验证。</p>
+        </div>
+      </section> -->
+
+      <section class="slide" aria-label="Page 10-1 TUI demo">
+  <div class="slide-title">
+            <span class="kicker">Page 10-1 / TUI demo</span>
+          </div>
+  <img class="workflow-img" src="./assets/images/tui1.jpg" alt="" />
+ 
+</section>
+
+  <section class="slide" aria-label="Page 10-2 TUI demo">
+  <div class="slide-title">
+            <span class="kicker">Page 10-2 / TUI demo</span>
+          </div>
+  <img class="workflow-img" src="./assets/images/tui2.png" alt="" />
+ 
+</section>
+
+<section class="slide" aria-label="Page 10-3 Windows GUI demo">
+  <div class="slide-title">
+            <span class="kicker">Page 10-3 / Nix & Cmake Workflow</span>
+          </div>
+  <img class="workflow-img" src="./assets/images/guidemo.png" alt="" />
+ 
+</section>
+
+
+
+      <section class="slide" aria-label="Page 11 Tests">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 11 / Reliability</span>
+            <h2>真实样本测试，而非手工特判</h2>
+            <p class="lead">CLIX 不只是适配几个演示样例，而是通过 parser 集成测试和真实 MAML 文件测试验证泛化能力。</p>
+          </div>
+          <div class="big-number-row">
+            <div class="stat"><strong>199</strong><span>Parser 集成测试</span></div>
+            <div class="stat"><strong>22</strong><span>TUI 测试 + 交互 Demo</span></div>
+            <div class="stat"><strong>33</strong><span>GUI 测试</span></div>
+            <div class="stat"><strong>118</strong><span>真实命令样本</span></div>
+          </div>
+          <div class="panel green">
+            <p class="lead">测试体系让 CLIX 从“能跑 demo”进一步走向“可维护工程”。</p>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="slide" aria-label="Page 12 Transition Layer">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 12 / Learning Curve</span>
+            <h2>CLIX 不是终点，而是过渡层</h2>
+            <p class="lead">CLIX 不一定是“更好的最终入口”，而是帮助用户从完全不熟悉 CLI，逐步过渡到熟练使用 CLI / completion / 脚本的工具。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel cyan">
+              <h3>从陌生到熟练的学习坡道</h3>
+              <div style="display:grid; gap:10px; font-size:22px; line-height:1.35; margin-top:16px;">
+                <div class="pill wrap">完全陌生</div>
+                <div style="opacity:.55; text-align:center;">↓</div>
+                <div class="pill wrap">GUI Form：看得见参数</div>
+                <div style="opacity:.55; text-align:center;">↓</div>
+                <div class="pill wrap">TUI Guide：边搜索边选择</div>
+                <div style="opacity:.55; text-align:center;">↓</div>
+                <div class="pill wrap">Command Preview：理解命令如何拼接</div>
+                <div style="opacity:.55; text-align:center;">↓</div>
+                <div class="pill wrap">Bash Completion：开始直接写命令</div>
+                <div style="opacity:.55; text-align:center;">↓</div>
+                <div class="pill wrap">熟练 CLI / Script</div>
+              </div>
+            </div>
+            <div class="panel green">
+              <h3>类比</h3>
+              <p class="lead">直接让新手上 CLI + completion，就像 GUI 软件一打开就要求用户背快捷键。</p>
+              <p class="lead">CLIX 提供的是从“看得懂”到“写得出”的学习坡道。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 13 Powerlevel10k Inspiration">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 13 / Guided Terminal UX</span>
+            <h2>Powerlevel10k 给我们的启发：好的终端工具也需要引导</h2>
+            <p class="lead">好的工具不是替代熟练操作，而是帮助用户抵达熟练操作。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel violet">
+              <h3>Powerlevel10k</h3>
+              <ul class="list">
+                <li>不是让用户直接改复杂配置文件</li>
+                <li>而是通过一步步选择生成最终配置</li>
+              </ul>
+              <div style="display:grid; gap:12px; margin-top:18px;">
+                <div class="flow-step"><span>p10k configure</span><strong>choose style</strong></div>
+                <div class="flow-step"><span>choose icons</span><strong>generate config</strong></div>
+              </div>
+            </div>
+            <div class="panel green">
+              <h3>CLIX</h3>
+              <ul class="list">
+                <li>不是让用户直接记复杂命令参数</li>
+                <li>而是通过 GUI/TUI 引导生成最终命令</li>
+              </ul>
+              <div style="display:grid; gap:12px; margin-top:18px;">
+                <div class="flow-step"><span>clix tui / gui</span><strong>search option</strong></div>
+                <div class="flow-step"><span>fill value</span><strong>preview / copy / run / save</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+<!-- 
+      <section class="slide" aria-label="Page 13 Bash Completion Path">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 13 / Bash Completion</span>
+            <h2>CLIX 不只生成 GUI，也能沉淀到 completion</h2>
+            <p class="lead">项目里已经有 Bash Completion renderer 和测试，这是很好的“熟练用户入口”展示点。</p>
+          </div>
+
+          <div class="grid-3">
+            <div class="panel cyan">
+              <h3>GUI / TUI 适合</h3>
+              <ul class="list">
+                <li>不熟悉命令时探索参数</li>
+                <li>理解参数含义</li>
+                <li>安全生成命令</li>
+              </ul>
+            </div>
+            <div class="panel green">
+              <h3>Bash Completion 适合</h3>
+              <ul class="list">
+                <li>已经知道大致命令</li>
+                <li>需要快速补全参数</li>
+                <li>希望回到原生 shell 工作流</li>
+              </ul>
+            </div>
+            <div class="panel">
+              <h3>伪示例</h3>
+              <pre>$ ls --&lt;TAB&gt;
+--all        --almost-all
+--color      --recursive
+--human-readable</pre>
+            </div>
+          </div>
+
+          <div class="panel green" style="margin-top:22px;">
+            <p class="lead">CLIX 的目标不是把用户永远留在 GUI，而是让用户逐渐回到更高效的 CLI 工作流。</p>
+          </div>
+        </div>
+      </section> -->
+
+      <section class="slide" aria-label="Page 14 Bash Completion Limits">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 14 / Completion Limits</span>
+            <h2>Completion 很强，但不是新手入口</h2>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel orange">
+              <h3>Bash Completion 的问题</h3>
+              <ol class="list">
+                <li>它告诉你“有哪些参数”，但不一定解释“为什么用”</li>
+                <li>它假设用户已经知道命令结构</li>
+                <li>它不适合复杂参数组合决策</li>
+                <li>它不天然保存一次完整配置状态</li>
+                <li>它对非开发者仍然不够友好</li>
+              </ol>
+            </div>
+            <div class="panel green">
+              <h3>CLIX 的补充</h3>
+              <ul class="list">
+                <li>参数解释</li>
+                <li>可视化填写</li>
+                <li>命令预览</li>
+                <li>Save / Load / Reset</li>
+                <li>从探索到熟练</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="panel cyan" style="margin-top:22px;">
+            <p class="lead">Completion 是熟练用户的加速器，CLIX 是新手到熟练用户的过渡桥。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 15 Agent Value">
+        <img class="slide-bg" src="./assets/images/agent-tool-interface.jpg" alt="" />
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 15 / Agent Interface</span>
+            <h2>LLM 会写命令，为什么还需要 CLIX？</h2>
+            <p class="lead">LLM 可以生成命令，但它不天然保证参数真实存在、组合合法、版本支持、执行安全和过程可复现。</p>
+          </div>
+          <table>
+            <thead>
+              <tr><th>LLM 直接写命令</th><th>CLIX 辅助 Agent</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>凭上下文预测参数</td><td>从 help/manual/MAML 提取真实参数</td></tr>
+              <tr><td>可能编造 flag</td><td>DSL 约束参数类型和取值</td></tr>
+              <tr><td>一次性输出命令</td><td>支持状态保存和复现</td></tr>
+              <tr><td>执行边界不清晰</td><td>可预览、确认、禁用 runner</td></tr>
+              <tr><td>消耗大量上下文</td><td>使用结构化 schema 降低上下文成本</td></tr>
+            </tbody>
+          </table>
+          <p class="lead">CLIX 不是被 Agent 替代，而是让 Agent 更可靠地使用 CLI 工具。</p>
+        </div>
+      </section>
+
+
+      <section class="slide" aria-label="Page 16 LLM Agent Interface Exposure">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 16 / LLM &amp; Agent Interface</span>
+            <h2>对 LLM 也是一样：只暴露需要的接口</h2>
+            <p class="lead">LLM 可以直接写命令，但更好的方式是只给它暴露结构化、受约束、可验证的工具接口。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel orange">
+              <h3>直接让 LLM 操作 CLI</h3>
+              <ul class="list">
+                <li>可能编造参数</li>
+                <li>可能误用危险命令</li>
+                <li>需要塞大量 help 文档</li>
+                <li>难以控制执行边界</li>
+              </ul>
+            </div>
+            <div class="panel green">
+              <h3>通过 CLIX</h3>
+              <ul class="list">
+                <li>Parser 提取真实参数</li>
+                <li>DSL 描述类型、约束、默认值</li>
+                <li>Renderer 生成 GUI / TUI / Completion / Agent Tool Interface</li>
+                <li>Runner 可预览、确认、禁用或沙箱执行</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:22px;">
+            <div class="panel cyan">
+              <h3>趋势</h3>
+              <p>一个重要方向是：LLM 动态生成用户友好界面。</p>
+              <p>CLIX 顺应这个方向，但不要求重写现有 API，而是直接利用已经规范化的 CLI 文档和命令接口。</p>
+            </div>
+            <div class="panel violet">
+              <h3>收束</h3>
+              <p class="lead">CLIX 不是要消灭 CLI，也不是把用户永远留在 GUI。它更像一个训练轮：让用户从看得懂参数、敢于生成命令，逐步过渡到熟练使用 CLI、completion、脚本和 Agent 工具接口。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 17 Applications">
+        <img class="slide-bg" src="./assets/images/accessible-cli.jpg" alt="" />
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 17 / Scenarios</span>
+            <h2>从人类界面到 Agent 工具接口</h2>
+          </div>
+          <div class="grid-3">
+            <div class="panel"><h3>教学场景</h3><p>帮助新手理解 Linux、PowerShell、Git 等命令，不需要一开始就记忆所有参数。</p></div>
+            <div class="panel"><h3>科研与工程工具</h3><p>把复杂参数的命令行程序转化为表单，降低误操作成本。</p></div>
+            <div class="panel"><h3>企业内部脚本</h3><p>把内部脚本、运维命令、自动化工具低代码化、界面化。</p></div>
+            <div class="panel"><h3>Web Terminal / Sandbox</h3><p>在浏览器中提供受控运行环境，适合比赛展示、教学平台和在线文档。</p></div>
+            <div class="panel green"><h3>Agent / MCP</h3><p>未来可以把 CLI 工具解析为 Agent 可调用的结构化工具接口。</p></div>
+            <div class="panel cyan"><h3>长期目标</h3><p>成为 CLI 工具的人机交互与 Agent 调用适配层。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 18 Competitors">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 18 / Differentiation</span>
+            <h2>CLIX 的差异化：通用生成，而非单点封装</h2>
+          </div>
+          <table>
+            <thead>
+              <tr><th>方案</th><th>优点</th><th>局限</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>手写 GUI</td><td>体验最好</td><td>每个工具都要单独开发</td></tr>
+              <tr><td>Shell Completion</td><td>开发者友好</td><td>普通用户仍需懂 CLI</td></tr>
+              <tr><td>Web 表单封装</td><td>部署方便</td><td>通常绑定单一命令或场景</td></tr>
+              <tr><td>LLM 直接生成命令</td><td>灵活自然</td><td>容易幻觉，缺少约束和状态</td></tr>
+              <tr><td>CLIX</td><td>解析真实 CLI 文档，生成 GUI/TUI/Schema</td><td>复杂格式仍需继续增强</td></tr>
+            </tbody>
+          </table>
+          <p class="lead">CLIX 的价值在于把 CLI 工具的交互界面生成过程通用化、结构化、工程化。</p>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 19 Roadmap">
+        <div class="slide-inner">
+          <div class="slide-title">
+            <span class="kicker">Page 19 / Roadmap</span>
+            <h2>从 CLI Transformer 到 Tool Interface Layer</h2>
+          </div>
+          <div class="roadmap">
+            <div class="panel green"><h3>短期</h3><ul class="list"><li>完善 BSD / Windows slash 风格参数支持</li><li>增强 GUI 布局编辑器</li><li>完善 Alias 系统</li><li>增强路径输入体验</li></ul></div>
+            <div class="panel cyan"><h3>中期</h3><ul class="list"><li>接入更多 renderer</li><li>生成 Web Form / Dashboard</li><li>完善 Linux sandbox playground</li><li>改进 release 与安装体验</li></ul></div>
+            <div class="panel violet"><h3>长期</h3><ul class="list"><li>LLM 辅助解析复杂 manual</li><li>MCP 协议支持</li><li>Agent Tool Schema 生成</li><li>常用命令 Schema 生态</li></ul></div>
+          </div>
+          <p class="lead">CLIX 的终点不是某一个 GUI，而是让 CLI 工具成为可解析、可组合、可交互、可调用的结构化能力。</p>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Page 20 Closing">
+        <img class="slide-bg" src="./assets/images/hero-cli-to-gui.jpg" alt="" />
+        <div class="slide-inner closing">
+          <span class="kicker">Page 20 / Close</span>
+          <h1>CLIX</h1>
+          <p class="subtitle">把命令行工具抽象成平台无关的结构化能力。</p>
+          <div class="grid-3">
+            <div class="panel green"><h3>对普通用户</h3><p>CLIX 把复杂命令转化为可交互 GUI/TUI。</p></div>
+            <div class="panel cyan"><h3>对开发者</h3><p>CLIX 提供 parser、schema、renderer、state 的工程化框架。</p></div>
+            <div class="panel orange"><h3>对 Agent</h3><p>CLIX 让命令行工具变成结构化、可验证、可控执行的工具接口。</p></div>
+          </div>
+          <div class="button-row">
+            <a class="btn primary" data-link="repo" target="_blank" rel="noreferrer"><i data-lucide="external-link"></i>GitHub Repository</a>
+            <a class="btn" data-link="windowsZip" target="_blank" rel="noreferrer"><i data-lucide="package-down"></i>Download Windows Package</a>
+            <a class="btn" data-link="linuxTar" target="_blank" rel="noreferrer"><i data-lucide="package-down"></i>Download Linux Package</a>
+            
+          </div>
+          <p class="lead">CLI is powerful. CLIX makes it approachable.</p>
+          <p class="lead">作者：CLI-NIX Team（黄坤龙 赵岩）</p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      function clixSelectPreviewImage(button) {
+        var root = button.closest('.clix-image-browser');
+        if (!root) return;
+        var preview = root.querySelector('[data-gallery-preview]');
+        var title = root.querySelector('[data-gallery-title]');
+        var desc = root.querySelector('[data-gallery-desc]');
+        var nextSrc = button.getAttribute('data-gallery-src') || '';
+        var nextTitle = button.getAttribute('data-gallery-title') || '';
+        var nextDesc = button.getAttribute('data-gallery-desc') || '';
+
+        if (preview && nextSrc) {
+          preview.src = nextSrc;
+          preview.alt = nextTitle || 'CLIX workflow preview';
+        }
+        if (title) title.textContent = nextTitle;
+        if (desc) desc.textContent = nextDesc;
+
+        root.querySelectorAll('.clix-gallery-thumb').forEach(function (thumb) {
+          thumb.setAttribute('aria-selected', thumb === button ? 'true' : 'false');
+        });
+      }
+    </script>
+
+    <footer class="nav" aria-label="Deck navigation">
+      <div class="nav-controls">
+        <button class="icon-btn" id="prev-slide" type="button" title="Previous slide" aria-label="Previous slide"><i data-lucide="chevron-left"></i></button>
+        <span class="page-indicator" id="page-indicator">01 / 21</span>
+        <button class="icon-btn" id="next-slide" type="button" title="Next slide" aria-label="Next slide"><i data-lucide="chevron-right"></i></button>
+      </div>
+      <div class="progress-wrap" aria-hidden="true"><div class="progress" id="progress"></div></div>
+      <div class="nav-controls">
+        <button class="icon-btn" id="home-slide" type="button" title="Cover" aria-label="Cover"><i data-lucide="home"></i></button>
+        <button class="icon-btn js-open-terminal" type="button" title="Open Live Terminal" aria-label="Open Live Terminal"><i data-lucide="terminal"></i></button>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    const LINKS = {
+      repo: "https://github.com/Lucky945H/clix",
+      release: "https://github.com/Lucky945H/clix/releases",
+      windowsZip: "https://github.com/Lucky945H/clix/releases/download/demo/clix-0.1.0-windows-x64.zip",
+      linuxTar: "https://github.com/Lucky945H/clix/releases/download/demo/clix-0.1.0-linux-headless-x64.tar.gz",
+      windowsTerminal: "http://110.64.88.48:8080/",
+      linuxTerminal: "http://110.64.88.48:3000/iframe-test.html"
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const fileMode = /windows/i.test(window.location.pathname)
+      ? "windows"
+      : /linux/i.test(window.location.pathname)
+        ? "linux"
+        : null;
+    const requestedMode = params.get("mode") || fileMode || sessionStorage.getItem("clixDemoMode") || "linux";
+    const DEMO_MODE = requestedMode === "windows" ? "windows" : "linux";
+    const DEFAULT_HOST = "110.64.88.48";
+
+
+
+    const deck = document.querySelector("#deck");
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const progress = document.querySelector("#progress");
+    const pageIndicator = document.querySelector("#page-indicator");
+    const toast = document.querySelector("#toast");
+    const terminalFrame = document.querySelector("#terminal-frame");
+    const terminalContainer = document.querySelector("#terminal-frame-container");
+    const terminalPlaceholder = document.querySelector("#terminal-placeholder");
+    const terminalUrlLabel = document.querySelector("#terminal-url-label");
+    const hostInput = document.querySelector("#host-input");
+
+    let current = 0;
+    let toastTimer;
+    let touchStartX = 0;
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1900);
+    }
+
+    function getHostOverride() {
+      return params.get("host") || localStorage.getItem("clixDemoHost") || "";
+    }
+
+    function cleanHost(value) {
+      return value
+        .trim()
+        .replace(/^https?:\/\//i, "")
+        .replace(/\/.*$/, "")
+        .replace(/:+$/, "");
+    }
+
+    function urlsForHost(host) {
+      const clean = cleanHost(host);
+      return {
+        linux: `http://${clean}:3000/iframe-test.html`,
+        windows: `http://${clean}:8080/`
+      };
+    }
+
+    function terminalUrl() {
+      const host = getHostOverride();
+      if (host) {
+        const urls = urlsForHost(host);
+        return DEMO_MODE === "windows" ? urls.windows : urls.linux;
+      }
+      return DEMO_MODE === "windows" ? LINKS.windowsTerminal : LINKS.linuxTerminal;
+    }
+
+    function setSlide(index, updateHash = true) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      deck.style.transform = `translateX(${-current * 100}vw)`;
+      const page = String(current + 1).padStart(2, "0");
+      pageIndicator.textContent = `${page} / ${slides.length}`;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+      slides[current].focus?.();
+      if (updateHash) {
+        history.replaceState(null, "", `${location.pathname}${location.search}#${current + 1}`);
+      }
+    }
+
+    function openTerminal() {
+      const url = terminalUrl();
+      const terminalSlideIndex = [...document.querySelectorAll(".slide")]
+  .findIndex((s) => s.getAttribute("aria-label")?.includes("Live Terminal"));
+      setSlide(terminalSlideIndex);
+      terminalFrame.src = url;
+      terminalUrlLabel.textContent = url;
+      terminalContainer.hidden = false;
+      terminalPlaceholder.hidden = true;
+      showToast(`${MODE[DEMO_MODE].terminalLabel} opened`);
+    }
+
+    function resetTerminal() {
+      terminalFrame.removeAttribute("src");
+      terminalUrlLabel.textContent = "terminal not opened";
+      terminalContainer.hidden = true;
+      terminalPlaceholder.hidden = false;
+      showToast("Session frame reset");
+    }
+
+    async function copyCommands() {
+      const text = MODE[DEMO_MODE].commands;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Demo commands copied");
+      } catch {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+        showToast("Demo commands copied");
+      }
+    }
+
+    function applyModeText() {
+      document.title = DEMO_MODE === "windows" ? "CLIX Windows Demo" : "CLIX Linux Demo";
+      document.querySelector("#mode-pill").textContent = MODE[DEMO_MODE].modeLabel;
+      document.querySelector("#terminal-pill").textContent = MODE[DEMO_MODE].terminalLabel;
+      document.querySelector("#mode-hint").textContent = MODE[DEMO_MODE].hint;
+      document.querySelector("#terminal-mode-line").textContent = MODE[DEMO_MODE].terminalLine;
+      document.querySelector("#mode-commands").textContent = MODE[DEMO_MODE].commands;
+      hostInput.value = cleanHost(getHostOverride()) || DEFAULT_HOST;
+      document.querySelectorAll("[data-link]").forEach((node) => {
+        node.href = LINKS[node.dataset.link];
+      });
+      sessionStorage.setItem("clixDemoMode", DEMO_MODE);
+    }
+
+    document.querySelector("#next-slide").addEventListener("click", () => setSlide(current + 1));
+    document.querySelector("#prev-slide").addEventListener("click", () => setSlide(current - 1));
+    document.querySelector("#home-slide").addEventListener("click", () => setSlide(0));
+    document.querySelector("#reset-session").addEventListener("click", resetTerminal);
+    document.querySelector("#copy-commands").addEventListener("click", copyCommands);
+    document.querySelectorAll(".js-open-terminal").forEach((button) => button.addEventListener("click", openTerminal));
+
+    function applyHostValue() {
+      const clean = cleanHost(hostInput.value);
+      if (!clean) {
+        localStorage.removeItem("clixDemoHost");
+        hostInput.value = DEFAULT_HOST;
+        showToast("Using default demo host");
+        return;
+      }
+      localStorage.setItem("clixDemoHost", clean);
+      resetTerminal();
+      showToast(`Demo host set to ${clean}`);
+    }
+
+    document.querySelector("#apply-host").addEventListener("click", applyHostValue);
+    hostInput.addEventListener("change", applyHostValue);
+    hostInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        applyHostValue();
+        hostInput.blur();
+      }
+    });
+
+    document.querySelector("#clear-host").addEventListener("click", () => {
+      localStorage.removeItem("clixDemoHost");
+      hostInput.value = DEFAULT_HOST;
+      resetTerminal();
+      showToast("Default demo host restored");
+    });
+
+    window.addEventListener("keydown", (event) => {
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") setSlide(current + 1);
+      if (event.key === "ArrowLeft" || event.key === "PageUp") setSlide(current - 1);
+      if (event.key === "Home") setSlide(0);
+      if (event.key === "End") setSlide(slides.length - 1);
+    });
+
+    deck.addEventListener("touchstart", (event) => {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    deck.addEventListener("touchend", (event) => {
+      const delta = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(delta) > 60) setSlide(current + (delta < 0 ? 1 : -1));
+    }, { passive: true });
+
+    applyModeText();
+    const hashIndex = Number(window.location.hash.replace("#", "")) - 1;
+    setSlide(Number.isFinite(hashIndex) && hashIndex >= 0 ? hashIndex : 0, false);
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+</body>
+</html>
